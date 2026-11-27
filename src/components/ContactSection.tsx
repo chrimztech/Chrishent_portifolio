@@ -1,110 +1,141 @@
-import { motion, useInView } from "framer-motion";
-import { useRef, useState } from "react";
-import { Mail, Phone, MapPin, Send } from "lucide-react";
+import { useState } from "react";
+import { Github, Mail, MapPin, Phone, Send } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "sonner";
+import { Label } from "@/components/ui/label";
+import Section, { Reveal } from "@/components/Section";
+import { profile } from "@/data/profile";
+
+const topics = [
+  "Systems development",
+  "Systems analysis",
+  "Database / systems administration",
+  "E-learning / Moodle",
+  "ICT training",
+  "ICT project consultancy",
+  "Other",
+];
+
+const contactItems = [
+  { icon: Mail, label: "Email", value: profile.email, href: `mailto:${profile.email}` },
+  { icon: Phone, label: "Phone", value: profile.phone, href: profile.phoneHref },
+  { icon: Github, label: "GitHub", value: profile.githubLabel, href: profile.github },
+  { icon: MapPin, label: "Location", value: profile.location },
+];
 
 const ContactSection = () => {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: "-100px" });
-  const [formData, setFormData] = useState({ name: "", email: "", message: "" });
+  const [form, setForm] = useState({ name: "", email: "", topic: topics[0], message: "" });
+
+  const update = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
-      toast.error("Please fill in all fields");
+    if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
+      toast.error("Please fill in your name, email and message.");
       return;
     }
-    toast.success("Message sent! I'll get back to you soon.");
-    setFormData({ name: "", email: "", message: "" });
+    const subject = `${form.topic} enquiry from ${form.name.trim()}`;
+    const body = `${form.message.trim()}\n\n—\n${form.name.trim()}\n${form.email.trim()}`;
+    window.location.href = `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    toast.success("Opening your email app to send the message…");
   };
 
-  const contactInfo = [
-    { icon: Mail, label: "Email", value: "chrishent@email.com" },
-    { icon: Phone, label: "Phone", value: "+260 XXX XXX XXX" },
-    { icon: MapPin, label: "Location", value: "Lusaka, Zambia" },
-  ];
-
   return (
-    <section id="contact" className="section-padding bg-secondary/20">
-      <div className="container mx-auto" ref={ref}>
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6 }}
-        >
-          <p className="text-primary font-mono text-sm mb-2 tracking-widest">06. CONTACT</p>
-          <h2 className="text-3xl md:text-4xl font-bold mb-12">
-            Get In <span className="text-gradient">Touch</span>
-          </h2>
-        </motion.div>
+    <Section
+      id="contact"
+      muted
+      eyebrow="Contact"
+      title={
+        <>
+          Let's work <span className="text-gradient">together</span>
+        </>
+      }
+      intro={profile.availability}
+    >
+      <div className="grid gap-10 lg:grid-cols-[1fr_1.3fr]">
+        <Reveal>
+          <ul className="space-y-3">
+            {contactItems.map((c) => {
+              const inner = (
+                <>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <c.icon className="h-5 w-5" />
+                  </span>
+                  <span>
+                    <span className="block text-xs text-muted-foreground">{c.label}</span>
+                    <span className="block text-sm font-medium text-foreground break-all">{c.value}</span>
+                  </span>
+                </>
+              );
+              return (
+                <li key={c.label}>
+                  {c.href ? (
+                    <a
+                      href={c.href}
+                      target={c.href.startsWith("http") ? "_blank" : undefined}
+                      rel={c.href.startsWith("http") ? "noopener noreferrer" : undefined}
+                      className="card-surface card-hover flex items-center gap-4 p-4"
+                    >
+                      {inner}
+                    </a>
+                  ) : (
+                    <div className="card-surface flex items-center gap-4 p-4">{inner}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Reveal>
 
-        <div className="grid md:grid-cols-2 gap-12">
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            animate={inView ? { opacity: 1, x: 0 } : {}}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="space-y-6"
-          >
-            <p className="text-muted-foreground leading-relaxed">
-              I'm currently open to new opportunities and collaborations. Whether you have a project in mind or just want to connect, feel free to reach out!
-            </p>
-
-            <div className="space-y-4">
-              {contactInfo.map((item) => (
-                <div key={item.label} className="flex items-center gap-4 group">
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                    <item.icon className="h-4 w-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">{item.label}</p>
-                    <p className="text-sm text-foreground">{item.value}</p>
-                  </div>
-                </div>
-              ))}
+        <Reveal delay={0.1}>
+          <form onSubmit={handleSubmit} className="card-surface space-y-4 p-6 md:p-8" noValidate>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="c-name">Name</Label>
+                <Input id="c-name" autoComplete="name" value={form.name} onChange={update("name")} maxLength={100} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="c-email">Email</Label>
+                <Input id="c-email" type="email" autoComplete="email" value={form.email} onChange={update("email")} maxLength={255} required />
+              </div>
             </div>
-          </motion.div>
-
-          <motion.form
-            onSubmit={handleSubmit}
-            initial={{ opacity: 0, x: 30 }}
-            animate={inView ? { opacity: 1, x: 0 } : {}}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="glass glow-border rounded-xl p-6 space-y-4"
-          >
-            <Input
-              placeholder="Your Name"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="bg-secondary/50 border-border/50 focus:border-primary/50"
-              maxLength={100}
-            />
-            <Input
-              type="email"
-              placeholder="Your Email"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              className="bg-secondary/50 border-border/50 focus:border-primary/50"
-              maxLength={255}
-            />
-            <Textarea
-              placeholder="Your Message"
-              rows={5}
-              value={formData.message}
-              onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-              className="bg-secondary/50 border-border/50 focus:border-primary/50 resize-none"
-              maxLength={1000}
-            />
-            <Button type="submit" className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
-              <Send className="mr-2 h-4 w-4" />
-              Send Message
+            <div className="space-y-2">
+              <Label htmlFor="c-topic">Enquiry type</Label>
+              <select
+                id="c-topic"
+                value={form.topic}
+                onChange={update("topic")}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {topics.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="c-message">Message</Label>
+              <Textarea
+                id="c-message"
+                rows={5}
+                value={form.message}
+                onChange={update("message")}
+                maxLength={2000}
+                className="resize-none"
+                placeholder="Briefly describe the project, role or assignment…"
+                required
+              />
+            </div>
+            <Button type="submit" size="lg" className="w-full font-semibold">
+              <Send className="mr-2 h-4 w-4" /> Send message
             </Button>
-          </motion.form>
-        </div>
+            <p className="text-center text-xs text-muted-foreground">Opens your email app with the message pre-filled.</p>
+          </form>
+        </Reveal>
       </div>
-    </section>
+    </Section>
   );
 };
 
